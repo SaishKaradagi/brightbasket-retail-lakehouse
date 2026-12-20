@@ -1,0 +1,13 @@
+# Lakeflow Spark Declarative Pipeline: shipment CDC feed -> SCD Type 1 and Type 2 -> carrier KPIs
+resources:
+  pipelines:
+    shipments_pipeline:
+      name: bb_${var.sfx}_shipments_pipeline
+      catalog: bb_${var.sfx}
+      schema: bronze
+      serverless: true
+      configuration:
+        landing_path: abfss://landing@sgbb${var.sfx}.dfs.core.windows.net/
+      libraries:
+        - file:
+            path: ../pipelines/shipments_pipeline.sql
