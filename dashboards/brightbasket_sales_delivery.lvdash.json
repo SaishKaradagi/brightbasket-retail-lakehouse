@@ -1,0 +1,1211 @@
+{
+  "datasets": [
+    {
+      "name": "ds_sales",
+      "displayName": "Sales lines (fact + dimensions)",
+      "queryLines": [
+        "SELECT f.order_id, f.line_no, f.order_date, f.channel, f.payment_method, f.shipping_state,\n",
+        "       f.quantity, f.revenue, f.cost, f.margin,\n",
+        "       c.customer_id, c.full_name, c.segment,\n",
+        "       p.product_name, p.category\n",
+        "FROM bb_sangamesh.gold.fact_sales f\n",
+        "JOIN bb_sangamesh.gold.dim_customer c ON f.customer_id = c.customer_id\n",
+        "JOIN bb_sangamesh.gold.dim_product  p ON f.product_id  = p.product_id\n"
+      ]
+    },
+    {
+      "name": "ds_daily",
+      "displayName": "Daily sales summary",
+      "queryLines": [
+        "SELECT order_date, channel, orders, units, revenue, margin, avg_order_value FROM bb_sangamesh.gold.daily_sales_summary\n"
+      ]
+    },
+    {
+      "name": "ds_top10",
+      "displayName": "Top 10 customers",
+      "queryLines": [
+        "SELECT c.full_name, c.segment, COUNT(DISTINCT f.order_id) AS orders, CAST(SUM(f.revenue) AS DECIMAL(14,2)) AS revenue\n",
+        "FROM bb_sangamesh.gold.fact_sales f\n",
+        "JOIN bb_sangamesh.gold.dim_customer c ON f.customer_id = c.customer_id\n",
+        "GROUP BY c.full_name, c.segment\n",
+        "ORDER BY revenue DESC\n",
+        "LIMIT 10\n"
+      ]
+    },
+    {
+      "name": "ds_carrier",
+      "displayName": "Carrier delivery KPIs",
+      "queryLines": [
+        "SELECT * FROM bb_sangamesh.gold.carrier_delivery_kpis\n"
+      ]
+    },
+    {
+      "name": "ds_transitions",
+      "displayName": "Order status transitions",
+      "queryLines": [
+        "SELECT from_status, to_status, concat(from_status, ' -> ', to_status) AS transition, transitions, last_seen FROM bb_sangamesh.gold.order_status_transitions\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "sales_overview",
+      "displayName": "Sales overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "w01",
+            "queries": [
+              {
+                "name": "f_ds_sales_order_date",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "order_date",
+                      "expression": "`order_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "f_ds_daily_order_date",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "order_date",
+                      "expression": "`order_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "order_date",
+                    "displayName": "Date",
+                    "queryName": "f_ds_sales_order_date"
+                  },
+                  {
+                    "fieldName": "order_date",
+                    "displayName": "Date",
+                    "queryName": "f_ds_daily_order_date"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Date"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w02",
+            "queries": [
+              {
+                "name": "f_ds_sales_channel",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "f_ds_daily_channel",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel",
+                    "queryName": "f_ds_sales_channel"
+                  },
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel",
+                    "queryName": "f_ds_daily_channel"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Channel"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w03",
+            "queries": [
+              {
+                "name": "f_ds_sales_segment",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "segment",
+                    "displayName": "Segment",
+                    "queryName": "f_ds_sales_segment"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Segment"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w04",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Total revenue"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total revenue"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w05",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "COUNT(DISTINCT `order_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Orders"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Orders"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w06",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`revenue`) / COUNT(DISTINCT `order_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Avg order value"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Avg order value"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w07",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`margin`) * 100 / SUM(`revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Margin %"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Margin %"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w08",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`quantity`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Units sold"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Units sold"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w09",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`margin`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Total margin"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total margin"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 1,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w10",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "order_date",
+                      "expression": "`order_date`"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "SUM(`revenue`)"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "order_date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Date"
+                },
+                "y": {
+                  "fieldName": "revenue",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Revenue"
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Channel"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Daily revenue by channel"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w11",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "SUM(`revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "revenue",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Revenue"
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Channel"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue share by channel"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w12",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "SUM(`revenue`)"
+                    },
+                    {
+                      "name": "margin",
+                      "expression": "SUM(`margin`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Category"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "revenue",
+                      "displayName": "Revenue"
+                    },
+                    {
+                      "fieldName": "margin",
+                      "displayName": "Margin"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue and margin by category"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w13",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_top10",
+                  "fields": [
+                    {
+                      "name": "full_name",
+                      "expression": "`full_name`"
+                    },
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "orders",
+                      "expression": "`orders`"
+                    },
+                    {
+                      "name": "revenue",
+                      "expression": "`revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "full_name",
+                    "displayName": "Customer",
+                    "title": "Customer",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 0
+                  },
+                  {
+                    "fieldName": "segment",
+                    "displayName": "Segment",
+                    "title": "Segment",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 1
+                  },
+                  {
+                    "fieldName": "orders",
+                    "displayName": "Orders",
+                    "title": "Orders",
+                    "type": "integer",
+                    "displayAs": "integer",
+                    "visible": true,
+                    "order": 2
+                  },
+                  {
+                    "fieldName": "revenue",
+                    "displayName": "Revenue",
+                    "title": "Revenue",
+                    "type": "float",
+                    "displayAs": "float",
+                    "visible": true,
+                    "order": 3
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 10 customers by revenue"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 9,
+            "width": 3,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "delivery_performance",
+      "displayName": "Delivery performance",
+      "layout": [
+        {
+          "widget": {
+            "name": "w14",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_carrier",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`delivered_on_time`) * 100 / SUM(`delivered`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "On-time delivery % (all carriers)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "On-time delivery % (all carriers)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w15",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_carrier",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`delivered`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Delivered shipments"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Delivered shipments"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w16",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_carrier",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "AVG(`avg_transit_days`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Avg transit days"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Avg transit days"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w17",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_carrier",
+                  "fields": [
+                    {
+                      "name": "carrier_name",
+                      "expression": "`carrier_name`"
+                    },
+                    {
+                      "name": "on_time_pct",
+                      "expression": "SUM(`on_time_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "carrier_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Carrier"
+                },
+                "y": {
+                  "fieldName": "on_time_pct",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "On-time %"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "On-time % by carrier"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w18",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_transitions",
+                  "fields": [
+                    {
+                      "name": "transition",
+                      "expression": "`transition`"
+                    },
+                    {
+                      "name": "transitions",
+                      "expression": "SUM(`transitions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "transition",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Transition"
+                },
+                "y": {
+                  "fieldName": "transitions",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Transitions"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Order status transitions"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w19",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_carrier",
+                  "fields": [
+                    {
+                      "name": "carrier_id",
+                      "expression": "`carrier_id`"
+                    },
+                    {
+                      "name": "carrier_name",
+                      "expression": "`carrier_name`"
+                    },
+                    {
+                      "name": "service_level",
+                      "expression": "`service_level`"
+                    },
+                    {
+                      "name": "sla_days",
+                      "expression": "`sla_days`"
+                    },
+                    {
+                      "name": "shipments",
+                      "expression": "`shipments`"
+                    },
+                    {
+                      "name": "delivered",
+                      "expression": "`delivered`"
+                    },
+                    {
+                      "name": "delivered_on_time",
+                      "expression": "`delivered_on_time`"
+                    },
+                    {
+                      "name": "on_time_pct",
+                      "expression": "`on_time_pct`"
+                    },
+                    {
+                      "name": "avg_transit_days",
+                      "expression": "`avg_transit_days`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "carrier_id",
+                    "displayName": "Carrier ID",
+                    "title": "Carrier ID",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 0
+                  },
+                  {
+                    "fieldName": "carrier_name",
+                    "displayName": "Carrier",
+                    "title": "Carrier",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 1
+                  },
+                  {
+                    "fieldName": "service_level",
+                    "displayName": "Service level",
+                    "title": "Service level",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 2
+                  },
+                  {
+                    "fieldName": "sla_days",
+                    "displayName": "SLA days",
+                    "title": "SLA days",
+                    "type": "integer",
+                    "displayAs": "integer",
+                    "visible": true,
+                    "order": 3
+                  },
+                  {
+                    "fieldName": "shipments",
+                    "displayName": "Shipments",
+                    "title": "Shipments",
+                    "type": "integer",
+                    "displayAs": "integer",
+                    "visible": true,
+                    "order": 4
+                  },
+                  {
+                    "fieldName": "delivered",
+                    "displayName": "Delivered",
+                    "title": "Delivered",
+                    "type": "integer",
+                    "displayAs": "integer",
+                    "visible": true,
+                    "order": 5
+                  },
+                  {
+                    "fieldName": "delivered_on_time",
+                    "displayName": "On time",
+                    "title": "On time",
+                    "type": "integer",
+                    "displayAs": "integer",
+                    "visible": true,
+                    "order": 6
+                  },
+                  {
+                    "fieldName": "on_time_pct",
+                    "displayName": "On-time %",
+                    "title": "On-time %",
+                    "type": "float",
+                    "displayAs": "float",
+                    "visible": true,
+                    "order": 7
+                  },
+                  {
+                    "fieldName": "avg_transit_days",
+                    "displayName": "Avg transit days",
+                    "title": "Avg transit days",
+                    "type": "float",
+                    "displayAs": "float",
+                    "visible": true,
+                    "order": 8
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Carrier KPI table"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "w20",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_transitions",
+                  "fields": [
+                    {
+                      "name": "from_status",
+                      "expression": "`from_status`"
+                    },
+                    {
+                      "name": "to_status",
+                      "expression": "`to_status`"
+                    },
+                    {
+                      "name": "transitions",
+                      "expression": "`transitions`"
+                    },
+                    {
+                      "name": "last_seen",
+                      "expression": "`last_seen`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "from_status",
+                    "displayName": "From",
+                    "title": "From",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 0
+                  },
+                  {
+                    "fieldName": "to_status",
+                    "displayName": "To",
+                    "title": "To",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 1
+                  },
+                  {
+                    "fieldName": "transitions",
+                    "displayName": "Transitions",
+                    "title": "Transitions",
+                    "type": "integer",
+                    "displayAs": "integer",
+                    "visible": true,
+                    "order": 2
+                  },
+                  {
+                    "fieldName": "last_seen",
+                    "displayName": "Last seen",
+                    "title": "Last seen",
+                    "type": "datetime",
+                    "displayAs": "datetime",
+                    "visible": true,
+                    "order": 3
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Order status transitions (detail)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 4
+          }
+        }
+      ]
+    }
+  ]
+}
