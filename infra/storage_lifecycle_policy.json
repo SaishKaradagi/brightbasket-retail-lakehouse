@@ -1,0 +1,55 @@
+{
+  "rules": [
+    {
+      "enabled": true,
+      "name": "event-files-tiering",
+      "type": "Lifecycle",
+      "definition": {
+        "actions": {
+          "baseBlob": {
+            "tierToCool": {
+              "daysAfterModificationGreaterThan": 30
+            },
+            "tierToArchive": {
+              "daysAfterModificationGreaterThan": 90
+            },
+            "delete": {
+              "daysAfterModificationGreaterThan": 365
+            }
+          }
+        },
+        "filters": {
+          "blobTypes": [
+            "blockBlob"
+          ],
+          "prefixMatch": [
+            "landing/orders/",
+            "landing/shipments_cdc/"
+          ]
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "name": "audit-files-cleanup",
+      "type": "Lifecycle",
+      "definition": {
+        "actions": {
+          "baseBlob": {
+            "delete": {
+              "daysAfterModificationGreaterThan": 30
+            }
+          }
+        },
+        "filters": {
+          "blobTypes": [
+            "blockBlob"
+          ],
+          "prefixMatch": [
+            "external/_audit/"
+          ]
+        }
+      }
+    }
+  ]
+}
