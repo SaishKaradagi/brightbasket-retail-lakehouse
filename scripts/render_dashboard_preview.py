@@ -1,5 +1,5 @@
 # Renders a preview of dashboards/brightbasket_sales_delivery.lvdash.json from rebuild_dashboard_data.py output.
-# Usage: python scripts/render_dashboard_preview.py <data.json> <output_folder>
+# Usage: python scripts/render_dashboard_preview.py <data.json> <output_folder> [light|dark]
 import json, sys, textwrap, datetime as dt
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -11,9 +11,17 @@ for f in fm.findSystemFonts():
 plt.rcParams.update({"font.family": "Inter", "font.size": 10, "axes.edgecolor": "#d9dce1", "axes.labelcolor": "#666666",
                      "xtick.color": "#666666", "ytick.color": "#666666", "axes.spines.top": False, "axes.spines.right": False})
 D = json.load(open(sys.argv[1]))
-BG, CARD, BORDER, TXT, TXT2, GRID = "#f4f5f7", "#ffffff", "#e3e5e8", "#191919", "#666666", "#eceef1"
-CH = {"Web": "#257de0", "Mobile App": "#f47230", "Marketplace": "#00b894"}
-S1, S2 = "#257de0", "#f47230"
+DARK = len(sys.argv) > 3 and sys.argv[3] == "dark"
+if DARK:
+    BG, CARD, BORDER, TXT, TXT2, GRID = "#111317", "#1b1e23", "#2c3037", "#efefef", "#9c9c9c", "#2a2e35"
+    CH = {"Web": "#338ced", "Mobile App": "#e76624", "Marketplace": "#00a888"}
+    S1, S2, FIELD, FOOT = "#338ced", "#e76624", "#3a3f47", "#767b84"
+else:
+    BG, CARD, BORDER, TXT, TXT2, GRID = "#f4f5f7", "#ffffff", "#e3e5e8", "#191919", "#666666", "#eceef1"
+    CH = {"Web": "#257de0", "Mobile App": "#f47230", "Marketplace": "#00b894"}
+    S1, S2, FIELD, FOOT = "#257de0", "#f47230", "#c9cdd3", "#8a8f98"
+plt.rcParams.update({"axes.edgecolor": BORDER, "axes.labelcolor": TXT2, "xtick.color": TXT2, "ytick.color": TXT2,
+                     "axes.facecolor": CARD, "text.color": TXT, "legend.labelcolor": TXT})
 W = 1600; M = 28; GAP = 16; COLW = (W - 2*M - 5*GAP) / 6; U = 58; TOP = 132
 
 def fig_for(rows):
@@ -45,7 +53,7 @@ def header(fig, H, active):
     fig.add_artist(plt.Line2D([M/W, 1-M/W], [1-114/H]*2, color=BORDER, lw=1, transform=fig.transFigure))
 def footer(fig, H):
     fig.text(M/W, 22/H, "Rendered from dashboards/brightbasket_sales_delivery.lvdash.json with the project data replayed through the same Silver and Gold logic "
-             "(day 3 state). Not a workspace screenshot.", fontsize=8.5, color="#8a8f98", va="center")
+             "(day 3 state). Not a workspace screenshot.", fontsize=8.5, color=FOOT, va="center")
 def counter(fig, H, x, y, w, h, title, value):
     X, Y, Wd, Hd = card(fig, H, x, y, w, h, title)
     fig.text((X+16)/W, 1-(Y+Hd*0.66)/H, value, fontsize=26, fontweight="bold", color=TXT, va="center")
@@ -75,7 +83,7 @@ for i, (t, v) in enumerate([("Date", "Oct 1 – Oct 31, 2026"), ("Channel", "All
     X, Y, Wd, Hd = px(fig, H, 2*i, 0, 2, 1)
     fig.text((X)/W, 1-(Y+8)/H, t, fontsize=9.5, color=TXT2, va="center", fontweight="semibold")
     fig.patches.append(FancyBboxPatch((X/W, 1-(Y+Hd)/H), Wd/W, (Hd-20)/H, boxstyle="round,pad=0,rounding_size=0.003",
-                       transform=fig.transFigure, fc=CARD, ec="#c9cdd3", lw=1, zorder=-10))
+                       transform=fig.transFigure, fc=CARD, ec=FIELD, lw=1, zorder=-10))
     fig.text((X+12)/W, 1-(Y+20+(Hd-20)/2)/H, v, fontsize=10.5, color=TXT, va="center")
     fig.text((X+Wd-14)/W, 1-(Y+20+(Hd-20)/2)/H, "v", fontsize=10, color=TXT2, va="center", ha="right")
 c = D["counters"]
@@ -96,7 +104,7 @@ ax.legend(loc="lower left", bbox_to_anchor=(0, 1.01), ncol=3, frameon=False, fon
 X, Y, Wd, Hd = card(fig, H, 4, 3, 2, 6, "Revenue share by channel")
 ax = fig.add_axes([(X+20)/W, 1-(Y+Hd-20)/H, (Wd-40)/W, (Hd-70)/H])
 chs = ["Web", "Mobile App", "Marketplace"]; vals = [D["channel"][k] for k in chs]
-ax.pie(vals, colors=[CH[k] for k in chs], startangle=90, counterclock=False, wedgeprops=dict(width=1, edgecolor="white", linewidth=2),
+ax.pie(vals, colors=[CH[k] for k in chs], startangle=90, counterclock=False, wedgeprops=dict(width=1, edgecolor=CARD, linewidth=2),
        labels=[f"{k}\n{v/sum(vals)*100:.1f}%" for k, v in zip(chs, vals)], labeldistance=1.16, textprops=dict(fontsize=9.5, color=TXT))
 ax.set_aspect("equal")
 # category bars
