@@ -1,0 +1,13 @@
+{
+    "cluster_name": "bb-sangamesh-dev",
+    "spark_version": "17.3.x-scala2.13",
+    "node_type_id": "Standard_D4ds_v7",
+    "custom_tags": {
+        "brightbasket-proj": "interns-batch-1-proj_evals"
+    },
+    "autotermination_minutes": 20,
+    "data_security_mode": "DATA_SECURITY_MODE_AUTO",
+    "runtime_engine": "STANDARD",
+    "kind": "CLASSIC_PREVIEW",
+    "is_single_node": true
+}
