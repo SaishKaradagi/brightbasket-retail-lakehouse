@@ -1,0 +1,21 @@
+# Design decisions
+
+Each decision below records the choice, the reason, and what we gave up. These are the questions a reviewer usually asks first.
+
+| # | Decision | Why | Trade-off |
+|---|----------|-----|-----------|
+| 1 | **Unity Catalog with a managed identity** (Access Connector) as the storage credential | Azure creates and rotates the identity, so no key or password exists anywhere in code. External locations give per-container grants. | Needs a Premium workspace and an Access Connector. |
+| 2 | **Three ADLS Gen2 containers**: `landing`, `managed`, `external` | Raw files, Unity Catalog managed tables and tables whose files we control stay apart. Hierarchical namespace makes renames atomic, which Delta and Auto Loader depend on. | Three locations to grant and monitor. |
+| 3 | **A different load method per source** | Each source arrives differently: a full CRM snapshot (CTAS replace), a product catalog sent as files (COPY INTO, each file once), a continuous order feed (Auto Loader), small reference data (external tables). | More patterns to learn, but each one fits its source. |
+| 4 | **Auto Loader with `availableNow`** for orders | The checkpoint remembers processed files, so a rerun loads 0 rows. `availableNow` processes what is new and stops, which suits a daily job and costs less than an always-on stream. | Not real time. Switching to a continuous trigger is a one-line change. |
+| 5 | **Deduplicate before MERGE, update only when `s.updated_at > t.updated_at`** | MERGE fails on duplicate source keys, and an older event must never overwrite a newer one. Running the same load twice changes nothing. | Events with equal timestamps keep the first version. |
+| 6 | **Quarantine table instead of dropping bad orders** | Rejected orders keep their reason (missing customer, unknown status, non-positive quantity), so the business can fix them at the source. | One more table to own. |
+| 7 | **Change Data Feed on `silver.orders`** | Gold `order_status_transitions` is built from pre- and post-images, so we see every status change between loads without diffing full tables. | Slightly more storage for change files. |
+| 8 | **CHECK constraint `order_total >= 0`** | The table itself rejects bad data, not just the notebook. A bad insert writes 0 rows and creates no new version (ACID). | Writers must handle the constraint error. |
+| 9 | **Lakeflow Declarative Pipeline (DLT) for shipments** | The carrier feed is CDC with inserts, updates, deletes and late events. `AUTO CDC ... SEQUENCE BY sequence_num` orders by event, not arrival, so 6 late IN_TRANSIT scans never overwrite DELIVERED. Expectations give data quality metrics for free. | Pipeline tables are managed by the pipeline and are not writable from notebooks. |
+| 10 | **SCD Type 1 and SCD Type 2 from the same feed** | Operations need the current state of a shipment (Type 1). Audits and transit-time analysis need every version with `__START_AT` and `__END_AT` (Type 2). | Type 2 grows with every change. |
+| 11 | **Gold at order-line grain, cancelled and returned orders excluded** | Line grain answers product and channel questions without double counting. Revenue is checked against the daily summary to 0 difference. | Order-level KPIs need an aggregate step. |
+| 12 | **Materialized view for carrier KPIs** | The pipeline refreshes it incrementally from Silver shipments, with no extra job code. | Only refreshed when the pipeline runs. |
+| 13 | **One Lakeflow Job with task values** | Bronze tasks run in parallel; Silver waits for both; the pipeline and Gold run in parallel after Silver. `orders_rows_ingested` passes from Bronze to Silver as a task value for logging. | Task names are part of the contract. |
+| 14 | **Storage lifecycle policy** | Order and shipment event files move to Cool at 30 days, Archive at 90 and are deleted at 365. Audit files go after 30 days. Reference data has no rule. | Archived files take hours to rehydrate, so they are only for files we never reread. |
+| 15 | **Secrets only in a secret scope** | The legacy access methods (account key, SAS, service principal) are shown for comparison, and every credential comes from `dbutils.secrets`, which redacts it in output. | Secret scope setup is a manual step. |
