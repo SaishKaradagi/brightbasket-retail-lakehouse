@@ -22,25 +22,25 @@
 
 BrightBasket is an online grocery and home goods retailer that sells through its website, mobile app and a marketplace. Its data arrives from five systems, each in its own shape and on its own schedule:
 
-| Source | Format | Arrives as |
-|--------|--------|------------|
-| CRM customers | CSV | Full daily snapshot, with duplicates and untidy text |
-| Product catalog | CSV | New files over time |
-| Carrier reference | CSV | Small, rarely changes |
-| Order events | JSON | Continuous feed with repeats and out-of-order updates |
-| Shipment events | JSON (CDC) | Inserts, updates, deletes and late scans from carriers |
+| Source            | Format     | Arrives as                                             |
+| ----------------- | ---------- | ------------------------------------------------------ |
+| CRM customers     | CSV        | Full daily snapshot, with duplicates and untidy text   |
+| Product catalog   | CSV        | New files over time                                    |
+| Carrier reference | CSV        | Small, rarely changes                                  |
+| Order events      | JSON       | Continuous feed with repeats and out-of-order updates  |
+| Shipment events   | JSON (CDC) | Inserts, updates, deletes and late scans from carriers |
 
 The business wanted two things: **daily sales and margin by channel**, and **on-time delivery by carrier**. Both had to be correct after reruns, late data and bad records.
 
 ## At a glance
 
-| | |
-|---|---|
-| **5** source systems | **3** layers: Bronze, Silver, Gold |
-| **7,030** shipment CDC events processed | **0** duplicate rows after reruns |
-| **144,948.66** revenue reconciled across Gold | **0** difference between fact and summary |
-| **6-task** Lakeflow Job | **2-page** AI/BI dashboard |
-| **0** secrets in code | **SCD Type 1 and Type 2** from one CDC feed |
+|                                               |                                             |
+| --------------------------------------------- | ------------------------------------------- |
+| **5** source systems                          | **3** layers: Bronze, Silver, Gold          |
+| **7,030** shipment CDC events processed       | **0** duplicate rows after reruns           |
+| **144,948.66** revenue reconciled across Gold | **0** difference between fact and summary   |
+| **6-task** Lakeflow Job                       | **2-page** AI/BI dashboard                  |
+| **0** secrets in code                         | **SCD Type 1 and Type 2** from one CDC feed |
 
 ## Architecture
 
@@ -68,23 +68,23 @@ Both Bronze tasks run in parallel. Silver waits for both. The CDC pipeline and t
 
 ## What each layer does
 
-| Layer | Object | Technique |
-|-------|--------|-----------|
-| Bronze | `carriers_csv_ext` | External CSV table over the raw folder, no copy |
-| Bronze | `carriers_parquet_ext` | External Parquet via CTAS from `read_files` |
-| Bronze | `customers_raw` | `CREATE OR REPLACE TABLE ... AS SELECT` (full snapshot) |
-| Bronze | `products_raw` | `COPY INTO` (each file loaded exactly once) |
-| Bronze | `orders_raw` | **Auto Loader** with schema hints and `availableNow` |
-| Bronze | `shipments_cdc_raw` | Streaming table (`STREAM read_files`) inside the pipeline |
-| Silver | `customers`, `products`, `carriers` | Cleaned and typed, one row per key |
-| Silver | `orders` | Python **MERGE**, newer-only updates, **Change Data Feed**, `CHECK (order_total >= 0)` |
-| Silver | `order_items` | External Delta table, insert-only SQL MERGE |
-| Silver | `orders_quarantine` | Rejected orders with the reason |
-| Silver | `shipments` / `shipments_history` | **AUTO CDC** into **SCD Type 1** and **SCD Type 2** |
-| Gold | `fact_sales`, `dim_customer`, `dim_product` | Star schema at order-line grain |
-| Gold | `daily_sales_summary` | Orders, units, revenue, margin, AOV per day and channel |
-| Gold | `order_status_transitions` | Built from the Change Data Feed of `silver.orders` |
-| Gold | `carrier_delivery_kpis` | Materialized view: on-time %, average transit days |
+| Layer  | Object                                      | Technique                                                                              |
+| ------ | ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Bronze | `carriers_csv_ext`                          | External CSV table over the raw folder, no copy                                        |
+| Bronze | `carriers_parquet_ext`                      | External Parquet via CTAS from `read_files`                                            |
+| Bronze | `customers_raw`                             | `CREATE OR REPLACE TABLE ... AS SELECT` (full snapshot)                                |
+| Bronze | `products_raw`                              | `COPY INTO` (each file loaded exactly once)                                            |
+| Bronze | `orders_raw`                                | **Auto Loader** with schema hints and `availableNow`                                   |
+| Bronze | `shipments_cdc_raw`                         | Streaming table (`STREAM read_files`) inside the pipeline                              |
+| Silver | `customers`, `products`, `carriers`         | Cleaned and typed, one row per key                                                     |
+| Silver | `orders`                                    | Python **MERGE**, newer-only updates, **Change Data Feed**, `CHECK (order_total >= 0)` |
+| Silver | `order_items`                               | External Delta table, insert-only SQL MERGE                                            |
+| Silver | `orders_quarantine`                         | Rejected orders with the reason                                                        |
+| Silver | `shipments` / `shipments_history`           | **AUTO CDC** into **SCD Type 1** and **SCD Type 2**                                    |
+| Gold   | `fact_sales`, `dim_customer`, `dim_product` | Star schema at order-line grain                                                        |
+| Gold   | `daily_sales_summary`                       | Orders, units, revenue, margin, AOV per day and channel                                |
+| Gold   | `order_status_transitions`                  | Built from the Change Data Feed of `silver.orders`                                     |
+| Gold   | `carrier_delivery_kpis`                     | Materialized view: on-time %, average transit days                                     |
 
 ### Gold data model
 
@@ -137,16 +137,16 @@ Time travel, ACID rollback on a failed insert, RESTORE, VACUUM, Change Data Feed
 
 ## Results
 
-| Check | Result |
-|-------|--------|
-| COPY INTO / Auto Loader rerun | 0 new rows |
-| Silver MERGE rerun | 0 inserted, 0 updated |
-| Day-2 incremental MERGE | 126 new orders, 193 status updates |
-| CDC expectations | 2 rows dropped, 3 warnings |
-| Late scans ignored for current state | 6 |
-| Voided labels applied as deletes | 32 |
-| Fact revenue vs daily summary | 144,948.66 = 144,948.66 |
-| Gross margin | 43.1% |
+| Check                                | Result                             |
+| ------------------------------------ | ---------------------------------- |
+| COPY INTO / Auto Loader rerun        | 0 new rows                         |
+| Silver MERGE rerun                   | 0 inserted, 0 updated              |
+| Day-2 incremental MERGE              | 126 new orders, 193 status updates |
+| CDC expectations                     | 2 rows dropped, 3 warnings         |
+| Late scans ignored for current state | 6                                  |
+| Voided labels applied as deletes     | 32                                 |
+| Fact revenue vs daily summary        | 144,948.66 = 144,948.66            |
+| Gross margin                         | 43.1%                              |
 
 Full numbers per table are in [docs/results.md](docs/results.md).
 
@@ -157,8 +157,6 @@ The [AI/BI dashboard](dashboards/brightbasket_sales_delivery.lvdash.json) has tw
 ![Sales overview](docs/images/dashboard_sales_overview.png)
 
 ![Delivery performance](docs/images/dashboard_delivery_performance.png)
-
-> These images are rendered previews, not workspace screenshots: the Azure trial workspace has since been closed. [`scripts/rebuild_dashboard_data.py`](scripts/rebuild_dashboard_data.py) replays the three daily loads with the same Silver and Gold rules as the notebooks, and [`scripts/render_dashboard_preview.py`](scripts/render_dashboard_preview.py) draws the widgets defined in the dashboard file. The replay matches the workspace run exactly (1,837 / 126 inserted, 193 updated, 3,243 fact rows, 7,028 clean CDC events, 1,862 shipments). The *Last seen* column of the transitions table is left out because it holds workspace commit times.
 
 ## Repository layout
 
@@ -192,7 +190,7 @@ brightbasket-retail-lakehouse/
 **Prerequisites:** an Azure subscription, a Premium Azure Databricks workspace with Unity Catalog, an ADLS Gen2 account with hierarchical namespace, an Access Connector, and a Key Vault-backed secret scope.
 
 1. **Storage**: create the `landing`, `managed` and `external` containers and upload the source files to `landing/`.
-2. **Identity**: give the Access Connector the *Storage Blob Data Contributor* role on the account.
+2. **Identity**: give the Access Connector the _Storage Blob Data Contributor_ role on the account.
 3. **Import**: clone this repo into a Databricks Git folder (Workspace > Create > Git folder).
 4. **Config**: set your suffix and storage account name in [`00_config.py`](notebooks/00_config.py).
 5. **Run in order**: `01` to `06`, then `07` and `08`.
