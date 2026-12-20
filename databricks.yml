@@ -1,0 +1,24 @@
+# Databricks Asset Bundle for the BrightBasket lakehouse.
+# Mirrors the Lakeflow pipeline and Lakeflow Job that were built in the workspace UI,
+# so the whole project can be deployed again with one command:
+#   databricks bundle validate -t dev
+#   databricks bundle deploy   -t dev
+bundle:
+  name: brightbasket_lakehouse
+
+include:
+  - resources/*.yml
+
+variables:
+  sfx:
+    description: Personal suffix used in every object name (catalog bb_<sfx>, storage account sgbb<sfx>)
+    default: sangamesh
+  dev_cluster_id:
+    description: All-purpose single-node cluster that runs the notebook tasks
+    lookup:
+      cluster: bb-sangamesh-dev
+
+targets:
+  dev:
+    mode: development
+    default: true

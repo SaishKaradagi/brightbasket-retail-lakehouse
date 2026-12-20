@@ -1,0 +1,59 @@
+# Lakeflow Job: lands the next file drop, then runs Bronze -> Silver -> (pipeline + Gold) every day.
+# Task names must stay as they are: 06_silver_transformations reads the task value
+# "orders_rows_ingested" from the task named bronze_orders_autoloader.
+resources:
+  jobs:
+    daily_medallion:
+      name: bb_${var.sfx}_daily_medallion
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: Asia/Kolkata
+        pause_status: PAUSED
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+      tasks:
+        - task_key: land_new_files
+          existing_cluster_id: ${var.dev_cluster_id}
+          notebook_task:
+            # 10_simulate_arrival is the trainer-supplied file arrival simulator (not in this repo).
+            # Import it next to the other notebooks before deploying.
+            notebook_path: ../notebooks/10_simulate_arrival.py
+            base_parameters:
+              storage_account: sgbb${var.sfx}
+              drop_folder: day3_drop
+
+        - task_key: bronze_batch_sql
+          depends_on:
+            - task_key: land_new_files
+          existing_cluster_id: ${var.dev_cluster_id}
+          notebook_task:
+            notebook_path: ../notebooks/04_bronze_batch_ingestion.sql
+
+        - task_key: bronze_orders_autoloader
+          depends_on:
+            - task_key: land_new_files
+          existing_cluster_id: ${var.dev_cluster_id}
+          notebook_task:
+            notebook_path: ../notebooks/05_bronze_orders_autoloader.py
+
+        - task_key: silver_transform
+          depends_on:
+            - task_key: bronze_batch_sql
+            - task_key: bronze_orders_autoloader
+          existing_cluster_id: ${var.dev_cluster_id}
+          notebook_task:
+            notebook_path: ../notebooks/06_silver_transformations.py
+
+        - task_key: shipments_pipeline
+          depends_on:
+            - task_key: silver_transform
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.shipments_pipeline.id}
+
+        - task_key: gold_build
+          depends_on:
+            - task_key: silver_transform
+          existing_cluster_id: ${var.dev_cluster_id}
+          notebook_task:
+            notebook_path: ../notebooks/08_gold_build.sql
