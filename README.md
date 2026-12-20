@@ -154,6 +154,12 @@ Full numbers per table are in [docs/results.md](docs/results.md).
 
 The [AI/BI dashboard](dashboards/brightbasket_sales_delivery.lvdash.json) has two pages, **Sales overview** and **Delivery performance**, both built on the Gold tables.
 
+![Sales overview](docs/images/dashboard_sales_overview.png)
+
+![Delivery performance](docs/images/dashboard_delivery_performance.png)
+
+> These images are rendered previews, not workspace screenshots: the Azure trial workspace has since been closed. [`scripts/rebuild_dashboard_data.py`](scripts/rebuild_dashboard_data.py) replays the three daily loads with the same Silver and Gold rules as the notebooks, and [`scripts/render_dashboard_preview.py`](scripts/render_dashboard_preview.py) draws the widgets defined in the dashboard file. The replay matches the workspace run exactly (1,837 / 126 inserted, 193 updated, 3,243 fact rows, 7,028 clean CDC events, 1,862 shipments). The *Last seen* column of the transitions table is left out because it holds workspace commit times.
+
 ## Repository layout
 
 ```
@@ -176,6 +182,7 @@ brightbasket-retail-lakehouse/
 ├── resources/                 Asset Bundle definitions for the job and pipeline
 ├── infra/                     cluster spec and storage lifecycle policy
 ├── docs/                      design decisions, data quality, results, diagrams
+├── scripts/                   local replay of the Gold figures and dashboard preview
 ├── data/                      where the source files live (not committed)
 └── databricks.yml             Databricks Asset Bundle entry point
 ```
