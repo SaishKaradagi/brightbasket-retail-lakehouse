@@ -25,7 +25,7 @@ plt.rcParams.update({"axes.edgecolor": BORDER, "axes.labelcolor": TXT2, "xtick.c
 W = 1600; M = 28; GAP = 16; COLW = (W - 2*M - 5*GAP) / 6; U = 58; TOP = 132
 
 def fig_for(rows):
-    H = TOP + rows*U + 70
+    H = TOP + rows*U + 20
     fig = plt.figure(figsize=(W/100, H/100), dpi=100); fig.patch.set_facecolor(BG)
     return fig, H
 def px(fig, H, x, y, w, h):  # grid -> figure fraction rect
@@ -51,9 +51,6 @@ def header(fig, H, active):
             fig.add_artist(plt.Line2D([x/W, (x+wpx)/W], [1-112/H]*2, color=S1, lw=2.5, transform=fig.transFigure))
         x += wpx + 34
     fig.add_artist(plt.Line2D([M/W, 1-M/W], [1-114/H]*2, color=BORDER, lw=1, transform=fig.transFigure))
-def footer(fig, H):
-    fig.text(M/W, 22/H, "Rendered from dashboards/brightbasket_sales_delivery.lvdash.json with the project data replayed through the same Silver and Gold logic "
-             "(day 3 state). Not a workspace screenshot.", fontsize=8.5, color=FOOT, va="center")
 def counter(fig, H, x, y, w, h, title, value):
     X, Y, Wd, Hd = card(fig, H, x, y, w, h, title)
     fig.text((X+16)/W, 1-(Y+Hd*0.66)/H, value, fontsize=26, fontweight="bold", color=TXT, va="center")
@@ -118,7 +115,7 @@ ax.legend(loc="lower left", bbox_to_anchor=(0, 1.01), ncol=2, frameon=False, fon
 X, Y, Wd, Hd = card(fig, H, 3, 9, 3, 6, "Top 10 customers by revenue")
 table(fig, H, X, Y, Wd, Hd, ["Customer", "Segment", "Orders", "Revenue"],
       [[r[0], r[1], f"{r[2]:,}", f"${r[3]:,.2f}"] for r in D["top10"]], "llrr", [0.34, 0.28, 0.14, 0.24])
-footer(fig, H); fig.savefig(f"{sys.argv[2]}/dashboard_sales_overview.png", facecolor=BG); plt.close(fig)
+fig.savefig(f"{sys.argv[2]}/dashboard_sales_overview.png", facecolor=BG); plt.close(fig)
 
 # ---------------- Page 2
 fig, H = fig_for(16); header(fig, H, "Delivery performance")
@@ -146,5 +143,5 @@ table(fig, H, X, Y, Wd, Hd, ["Carrier ID", "Carrier", "Service level", "SLA days
       "lllrrrrrr", [0.09, 0.2, 0.12, 0.08, 0.1, 0.1, 0.09, 0.1, 0.12])
 X, Y, Wd, Hd = card(fig, H, 0, 12, 6, 4, "Order status transitions (detail)")
 table(fig, H, X, Y, Wd, Hd, ["From", "To", "Transitions"], [[r["from_status"], r["to_status"], str(r["transitions"])] for r in tr], "llr", [0.3, 0.3, 0.4])
-footer(fig, H); fig.savefig(f"{sys.argv[2]}/dashboard_delivery_performance.png", facecolor=BG); plt.close(fig)
+fig.savefig(f"{sys.argv[2]}/dashboard_delivery_performance.png", facecolor=BG); plt.close(fig)
 print("ok")
